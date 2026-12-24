@@ -43,6 +43,16 @@ python3 _tools/render.py owners/acme/projects/launch-film/deliverables/ep1 \
   --version v01 --asset <asset_id> --name cut.mp4
 python3 _tools/qc_video.py owners/acme/projects/launch-film/deliverables/ep1 \
   --version v01
+
+# NLE/DAW path: readable work copies -> edit in project/ -> export -> register
+python3 _tools/materialize.py owners/acme/projects/launch-film/deliverables/ep1 \
+  --job edit
+# edit inside _media/work/edit/project/, export to _media/work/edit/exports/
+python3 _tools/register_render.py owners/acme/projects/launch-film/deliverables/ep1 \
+  --version v01 --file owners/acme/projects/launch-film/deliverables/ep1/_media/work/edit/exports/cut.mp4 \
+  --job edit --name cut.mp4
+python3 _tools/qc_video.py owners/acme/projects/launch-film/deliverables/ep1 \
+  --version v01
 python3 _tools/deliver.py owners/acme/projects/launch-film/deliverables/ep1 \
   --version v01
 ```

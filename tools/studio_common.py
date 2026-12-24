@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -86,3 +88,24 @@ def write_manifest(deliverable, rows):
 
 def rel_posix(path, root):
     return Path(os.path.relpath(Path(path), Path(root))).as_posix()
+
+
+def copy_work_file(src, dst):
+    """Copy src to dst atomically, preferring a reflink when coreutils cp supports it."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(dst.parent), prefix=".tmp-")
+    os.close(fd)
+    try:
+        ok = False
+        if shutil.which("cp"):
+            proc = subprocess.run(
+                ["cp", "--reflink=auto", "--", str(src), tmp],
+                text=True, capture_output=True,
+            )
+            ok = proc.returncode == 0
+        if not ok:
+            shutil.copyfile(src, tmp)
+        os.replace(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)

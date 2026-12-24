@@ -13,7 +13,8 @@ class ScaffoldTests(unittest.TestCase):
             self.assertTrue((ws / "CONTEXT.md").is_file())
             self.assertTrue((ws / "_meta" / "schema.md").is_file())
             for tool in ("scaffold.py", "ingest.py", "index.py", "validate.py",
-                         "render.py", "qc_video.py", "deliver.py", "studio_common.py"):
+                         "render.py", "register_render.py", "materialize.py",
+                         "qc_video.py", "deliver.py", "studio_common.py"):
                 self.assertTrue((ws / "_tools" / tool).is_file(), tool)
             self.assertTrue((ws / "_templates" / "pipelines" / "video-edit").is_dir())
             text = (ws / "AGENTS.md").read_text()

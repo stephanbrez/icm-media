@@ -65,7 +65,7 @@ workspace/
                   │  ├─ manifest.jsonl   generated source + render index
                   │  ├─ source/sha256/<prefix>/<hash><ext>
                   │  ├─ derived/         regenerable proxies/transforms
-                  │  ├─ work/            mutable editables
+                  │  ├─ work/<job>/       readable media/, project/, exports/, aliases.jsonl
                   │  ├─ renders/vNN/     review renders + check.md
                   │  ├─ batches/         provenance/rights records
                   │  └─ _index.md        generated summary
@@ -80,8 +80,11 @@ workspace/
   records, not in directory taxonomy. Agents query `manifest.jsonl`; they never
   crawl `source/`.
 - `derived/` is regenerable; safe to delete/rebuild.
-- `work/` is mutable and tool-friendly; NLE/DAW imports go through copies or
-  reflinks here, never writing next to source.
+- `work/<job>/` is mutable and tool-friendly: `media/<batch>/<original_path>`
+  holds readable copy/reflink work media, `project/` holds NLE/DAW editables,
+  `exports/` holds exports for registration, and `aliases.jsonl` maps
+  `asset_id` to source and work paths. Never import from `source/` directly;
+  never let tools write sidecars into `source/`.
 - `renders/vNN/` is versioned and immutable. One version per review round;
   `check.md` sits beside its renders.
 - `batches/<id>.md` records origin, received date, license, restrictions, notes.
@@ -105,8 +108,10 @@ The starter `video-edit` pipeline:
 1. `01_plan` — judgment: write `output/plan.md`; human check.
 2. `02_edit` — judgment: write `output/edit-manifest.md` (asset ids, order,
    trims, output name, transform args).
-3. `03_render` — deterministic: run `_tools/render.py` then `_tools/qc_video.py`;
-   any fail stops.
+3. `03_render` — deterministic: run `_tools/render.py`, or for NLE/DAW work
+   `_tools/materialize.py` → edit in `_media/work/<job>/project/` → export to
+   `exports/` → `_tools/register_render.py`; then `_tools/qc_video.py`; any fail
+   stops.
 4. `04_deliver` — deterministic: `_tools/deliver.py` refuses unless
    `check.md` says `status: pass`; copies masters, check, and
    `delivery-manifest.md` to owner `delivered/`.
@@ -126,6 +131,8 @@ workspace root.
 | `python3 _tools/index.py` | regenerate all `_index.md` and media summary |
 | `python3 _tools/validate.py [--deep]` | records, contracts, links, manifest, optional hashes |
 | `python3 _tools/render.py DELIVERABLE --version vNN --asset ASSET_ID --name OUT [--arg ...]` | deterministic ffmpeg render into immutable version |
+| `python3 _tools/materialize.py DELIVERABLE --job JOB [--asset ASSET_ID ...]` | readable reflink/copy work media, `project/`, `exports/`, `aliases.jsonl` |
+| `python3 _tools/register_render.py DELIVERABLE --version vNN --file EXPORT --name OUT [--job JOB]` | register an NLE/DAW export into immutable render version + manifest |
 | `python3 _tools/qc_video.py DELIVERABLE --version vNN [--min-duration S] [--max-duration S]` | probe video, write `check.md` |
 | `python3 _tools/deliver.py DELIVERABLE --version vNN` | gate-checked immutable delivery + manifest |
 

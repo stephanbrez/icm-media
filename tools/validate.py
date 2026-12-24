@@ -160,6 +160,10 @@ def validate_manifest(deliv, errors):
         seen.add(aid)
         if row.get("kind") not in KINDS:
             errors.append(f"{path}:{n}: invalid kind '{row.get('kind')}'")
+        if row.get("role") == "render":
+            for key in ("version", "derived_from"):
+                if not row.get(key):
+                    errors.append(f"{path}:{n}: render missing key '{key}'")
         obj = row.get("object", "")
         if not re.fullmatch(r"sha256:[0-9a-f]{64}", obj):
             errors.append(f"{path}:{n}: invalid object '{obj}'")

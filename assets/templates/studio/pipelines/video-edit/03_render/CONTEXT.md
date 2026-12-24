@@ -21,6 +21,11 @@ Do NOT load: source binaries directly; scripts resolve manifest asset ids.
 1. If the edit manifest is missing, stop and say what is missing.
 2. Run from the workspace root:
    `python3 _tools/render.py owners/{owner}/projects/{project}/deliverables/{slug} --version v01 --asset <asset_id> --name <output-name>`
+   If editing in an NLE/DAW instead: materialize readable work copies with
+   `python3 _tools/materialize.py owners/{owner}/projects/{project}/deliverables/{slug} --job edit --asset <asset_id>`,
+   edit inside `_media/work/edit/project/`, export to
+   `_media/work/edit/exports/`, then register the export with
+   `python3 _tools/register_render.py owners/{owner}/projects/{project}/deliverables/{slug} --version v01 --file <export> --job edit --name <output-name>`.
 3. Run from the workspace root:
    `python3 _tools/qc_video.py owners/{owner}/projects/{project}/deliverables/{slug} --version v01`
 4. If QC fails, stop; do not proceed or hand-edit `check.md`.

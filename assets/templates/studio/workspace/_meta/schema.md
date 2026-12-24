@@ -38,8 +38,18 @@ Render entry:
 {"asset_id": "rnd_<12 hex>", "role": "render", "object": "sha256:<hex>", "path": "_media/renders/v01/cut.mp4", "kind": "render", "version": "v01", "derived_from": "ast_<12 hex>", "size": 123, "status": "review"}
 ```
 
+A render registered from an NLE/DAW export adds `"exported_from": "<workspace-relative path>"` and sets `"derived_from": "work:<job>"` (or `"file:<path>"` without a job).
+
 Logical `asset_id`s are deterministic: `ast_` is derived from batch + original
 relative path; `rnd_` from deliverable path + version + output name.
+
+## Work copies (`_media/work/<job>/`)
+
+Materialized readable media for NLE/DAW work lives at
+`media/<batch>/<original_path>`; editables live in `project/`; exports land in
+`exports/`. Generated `aliases.jsonl` maps each `asset_id` to its source object
+and work path. Work media is disposable and must never be edited as source;
+existing work copies are never silently overwritten.
 
 ## Batch record (`_media/batches/<batch-id>.md`)
 
