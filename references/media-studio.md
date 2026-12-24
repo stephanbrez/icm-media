@@ -149,6 +149,36 @@ All further commands run from the workspace root; every command supports
 Tools are idempotent where applicable, write generated files atomically, use
 stable sorted output, exit nonzero on failure, and require no agent reasoning.
 
+## Restructuring / adopting an existing media folder
+
+The inherited `SKILL.md` Restructure mode applies: inventory read-only,
+classify files (catalog / contract / factory / product / dead), find referrers,
+propose a mapping, get approval, then migrate and validate. It is an
+agent-guided, approval-gated workflow, not a deterministic CLI migrator; for
+media, its generic manual copy/verify/remove steps are replaced by deterministic
+tools:
+
+1. **Inventory only.** Do not move, delete, or hash-copy media by hand. Identify
+   source media vs editables vs renders vs factory assets and the likely
+   owner/project/deliverable boundaries.
+2. **Propose before touching.** Present the target studio tree and mapping;
+   preserve the old tree until the migration is verified. Rights/license come
+   from a person or existing records, never inferred by an agent.
+3. **Create records deterministically.** `scaffold.py new-owner/new-project/
+   new-deliverable`; then `ingest.py` copies source media into content-addressed
+   `_media/source/` with hashes, dedupe, probe metadata, and batch records.
+4. **Adopt editables and outputs through tools.** `materialize.py` creates
+   readable work media/project shelves; NLE/DAW edits stay in
+   `_media/work/<job>/project/`; exports enter versions through
+   `register_render.py`; QC `check.md` gates any `deliver.py` copy. Legacy
+   outputs with no check are marked unverified, not silently passed.
+5. **Verify and retire.** Run `index.py` and `validate.py --deep`; remove old
+   paths only after parity is confirmed and the approval gate allows it.
+
+There is still no deterministic upgrader for workspaces scaffolded by earlier
+versions of this fork (e.g. adding newly introduced template files/tools);
+re-scaffold or copy changed `_tools/`/`_templates/` files deliberately.
+
 ## Walk test (this variant)
 
 A cold agent dropped at the workspace root or a deliverable, with no memory:
