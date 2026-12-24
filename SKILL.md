@@ -1,14 +1,29 @@
 ---
-name: icm-architect
-description: Design a process, idea or body of knowledge into an ICM (Interpretable Context Methodology) workspace, where folder structure is the agent architecture, or restructure an existing folder, repo or vault into one. Use for "make this an ICM", "ICM this", "build me a workspace", "structure this for agents", "map this repo", "audit this folder", "what would a change hit", a second brain, team brain or context map, or turning transcripts and research into material for lectures, scripts or docs.
+name: icm-media
+description: Agent-first media studio workspaces where deterministic scripts handle ingest, indexing, rendering, QC, and delivery and agents handle judgment only. Build or operate owner/project/deliverable pipelines with content-addressed media, manifests, contracts, and check gates. Use for media production workspaces, client/project portfolios, camera/upload ingest, render/QC/delivery pipelines, or extending ICM with media assets.
 license: MIT
 ---
 
-# ICM Architect
+# ICM Media
 
-Build workspaces where the folder structure does the orchestration. One agent, reading the right files at the right moment, replaces a multi-agent framework: numbered folders carry sequencing, hierarchy carries context scoping, plain markdown files carry state. A person can open any folder and see what state the system is in, because state is just files. The routing files are the catalog: small and stable, they point at the shelves where the content lives.
+Media-studio edition of ICM Architect. Build workspaces where the folder
+structure does the orchestration, while deterministic tools do every mechanical
+step. One agent reads the right files at the right moment and never does work a
+script can do.
 
-Method: Interpretable Context Methodology (Van Clief & McDermott, arXiv:2603.16021, MIT-licensed). It runs in any agent or model that can read files: nothing in a workspace depends on one vendor's tools.
+Method: Interpretable Context Methodology (Van Clief & McDermott,
+arXiv:2603.16021, MIT-licensed), with a deterministic-first media extension.
+It runs in any agent or model that can read files: nothing in a workspace
+depends on one vendor's tools.
+
+**Media studios:** read [references/media-studio.md](references/media-studio.md)
+first. It defines the agent-first studio tree, content-addressed media store,
+manifest/check schemas, deterministic `_tools/` commands, and the
+agent-vs-script boundary. Start a workspace with:
+
+```
+python3 tools/scaffold.py init PATH --name "Studio Name"
+```
 
 ## The invariants
 
@@ -24,6 +39,7 @@ Every ICM starts from these ten. They are defaults: when you know what works and
 8. **Plain text, linkable, queryable** (Kernighan, Pike). Markdown + YAML frontmatter. Links make it a graph; frontmatter labels make it queryable. One home per fact; a link beats a copy. Links and input paths are relative and must resolve; wikilinks only in a declared Obsidian vault. The first heading names the file and its job, so `grep -rm1 '^# ' .` lists any tree.
 9. **Status lives on disk:** what exists, or one status line in the file it describes. Generated indexes (`_index.md`, file maps) are rebuilt by script, never hand-edited.
 10. **Instantiate by copying.** A new unit of work is a copy of a template, not a blank page. Templates live in `_templates/`, scripts in `_tools/`.
+11. **Deterministic-first (media studio).** If an operation has one correct result given its inputs, it is a script in `_tools/`. Agents handle judgment, ambiguity, and creative decisions only: never hashing, copying, renaming, probing, transcoding, manifest editing, index editing, or hand-writing checks.
 
 ## Choose a mode
 
@@ -63,6 +79,7 @@ Their pauses become stage boundaries. Their "I always check X before Y" become c
 | **Knowledge bundle** | shelves of linked notes, often filled by a sequence from sources | the product is the knowledge: how someone thinks, or the ideas an artifact will be built from |
 | **Context map** | shelves of teams, processes and data, linked by `consumes:` / `produces:` | the subject is an organization |
 | **System map** | shelves of nouns and verbs plus an impact index, filled by a gated sequence | a tree later agents will edit |
+| **Media studio** | owner → project → deliverable stages + content-addressed `_media/` store + deterministic tools | media/client production where binaries are produced and delivered |
 
 **3. Scaffold the smallest structure that carries the work.** Copy starters from [assets/templates/](assets/templates/) and the scripts you need from [scripts/](scripts/) into `_tools/`. Do not create folders for stages that don't exist yet, empty "misc" buckets, or speculative depth. Three real stages beat seven imagined ones. If the whole job fits in one saved prompt, say so and don't build a workspace at all.
 
@@ -114,6 +131,7 @@ Then run the form's own checks, in its reference. If a step fails, fix the struc
 
 ## References
 
+- [references/media-studio.md](references/media-studio.md): the media studio form, agent-first studio tree, content-addressed media store, manifest/check schemas, deterministic tools, and agent-vs-script boundary. Read first for media studios or when working in a studio workspace.
 - [references/core.md](references/core.md): the five-layer context hierarchy, the contract format, naming, library rules. Read when writing contracts or when a structural call is contested.
 - [references/forms.md](references/forms.md): the five forms in depth: skeletons, moves, failure modes. Read at step 2 of Build or Restructure.
 - [references/system-map.md](references/system-map.md): the audit pipeline for a System map. Read when that form is chosen.

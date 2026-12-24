@@ -1,48 +1,79 @@
-# icm-architect
+# icm-media
 
-An agent skill that designs any process, idea, or problem into an **ICM workspace** (folder structure as agent architecture), or restructures an existing folder, repo, or vault into one. It follows the open [Agent Skills](https://agentskills.io) format, so it works in any agent that reads `SKILL.md` (Codex, Gemini CLI, Hermes Agent, Claude Code, Cursor, GitHub Copilot and others) and in any model you hand the folder to.
+Agent-first media studio edition of
+[icm-architect](https://github.com/RinDig/icm-architect) (MIT).
 
-ICM (Interpretable Context Methodology) replaces orchestration code with structure: numbered folders carry sequencing, hierarchy carries context scoping, plain markdown files carry state. One agent, reading the right files at the right moment, does the work of a multi-agent framework, and a person can open any folder and see what state the system is in.
+An [Agent Skills](https://agentskills.io) folder and deterministic toolset for
+media production workspaces where:
 
-- Paper: [Interpretable Context Methodology: Folder Structure as Agent Architecture](https://arxiv.org/abs/2603.16021) (Van Clief & McDermott)
-- Community: [Clief Notes](https://www.skool.com/cliefnotes)
+- Folder structure is the agent architecture: owners → projects → deliverables
+  → numbered pipeline stages.
+- Media metadata lives in a generated manifest; originals are immutable,
+  content-addressed objects in `_media/source/sha256/`.
+- Every mechanical step is a script (`tools/` copied into workspace `_tools/`):
+  ingest, indexing, validation, rendering, QC, delivery.
+- Agents handle judgment only: planning, scripts, edit intent, review notes —
+  never hashing, copying, renaming, probing, transcoding, manifest/index edits,
+  or hand-written checks.
+- Checks gate transitions; delivery refuses unless the version's `check.md`
+  says `pass`.
 
-## What it does
+## Quickstart
 
-Two modes:
+```bash
+# From this repo, create a self-contained workspace and copy tools/templates in.
+python3 tools/scaffold.py init ./my-studio --name "My Studio"
 
-- **Build**: extracts the structure already present in how you describe your work (the stages, the checks, what's stable vs. per-run), picks a form, and scaffolds the smallest workspace that carries it.
-- **Restructure**: audits an existing folder, classifies every file (catalog / contract / factory / product / dead), finds what points at each one, proposes a migration map for approval, then migrates and validates.
+cd my-studio
+python3 _tools/scaffold.py new-owner acme --name "Acme" --description "Client"
+python3 _tools/scaffold.py new-project acme launch-film --description "Launch film"
+python3 _tools/scaffold.py new-deliverable acme launch-film ep1 \
+  --pipeline video-edit --description "Episode one"
 
-Every ICM is built from three primitives: a **sequence** (numbered steps, each one's output the next one's input), a **shelf** (a folder of same-shaped files), and a **catalog** (a small file that points down). The forms are recipes over them: **Pipeline**, **Record library**, **Knowledge bundle** (including one built from transcripts and research, with every quote checked against its source), **Context map**, and **System map**. They nest.
+# Deterministic ingest (camera/upload → content-addressed store + manifest)
+python3 _tools/ingest.py owners/acme/projects/launch-film/deliverables/ep1 \
+  --batch card-a --input /path/to/camera/card --kind footage \
+  --origin "Camera A" --license "owned" --received 2026-12-20
 
-Every step ends at a **check** (a person, a script, or a small model) so a wrong turn is caught before the next step amplifies it. Every result is validated with the **walk test**: an agent with no memory must orient, act, and report status from the files alone.
+python3 _tools/index.py
+python3 _tools/validate.py --deep
 
-The workspaces it builds are plain folders and markdown with `AGENTS.md` as the entry file, the name most agents read by default; tools that look for another name get a one-line pointer to it. Nothing in a workspace depends on one vendor.
+# Render/QC/deliver (version folders are immutable; delivery requires pass)
+python3 _tools/render.py owners/acme/projects/launch-film/deliverables/ep1 \
+  --version v01 --asset <asset_id> --name cut.mp4
+python3 _tools/qc_video.py owners/acme/projects/launch-film/deliverables/ep1 \
+  --version v01
+python3 _tools/deliver.py owners/acme/projects/launch-film/deliverables/ep1 \
+  --version v01
+```
 
-## Install
+## Install as a skill
 
-Keep the folder named `icm-architect`: a skill's name must match its folder.
-
-| Agent | Put the `icm-architect/` folder in |
-|---|---|
-| Codex | `~/.agents/skills/` (all projects) or `.agents/skills/` in a repo |
-| Gemini CLI | `~/.gemini/skills/` or `~/.agents/skills/`, or install it with `gemini skills install` and this repo's Git URL |
-| Hermes Agent | `~/.hermes/skills/`, or list `~/.agents/skills` under `skills.external_dirs` in its config |
-| Claude Code | `~/.claude/skills/` or `.claude/skills/` in a project |
-| Claude apps | zip the folder (the folder itself is the zip root) and upload it under Customize → Skills |
-| Cursor, GitHub Copilot and other Agent Skills clients | that client's skills folder |
-| Any other agent or model | give it the folder and say "use this skill", or paste `SKILL.md` and then each file it points you to |
-
-One copy in `~/.agents/skills/` serves Codex and Gemini CLI, and Hermes can be pointed at it.
-
-Then ask your agent to "ICM this", "structure this for agents", or "build me a workspace for X".
+Keep the folder named `icm-media`. Put it in your agent's skills directory
+(e.g. `~/.agents/skills/icm-media/` for Codex/Gemini CLI,
+`~/.claude/skills/icm-media/` for Claude Code), then ask the agent to use
+"icm-media" or read `SKILL.md`.
 
 ## What's inside
 
-- `SKILL.md`: the method. Load it first; it routes to the rest.
-- `references/`: the detail, read only when a step needs it.
-- `assets/templates/`: blank starters a workspace copies.
-- `scripts/`: optional standard-library Python 3 that a workspace copies into `_tools/`. They check that links and input paths resolve, draw a workspace (or several) as one interactive graph, generate indexes, and check quotes against their sources. An agent without a shell can skip them.
+- `SKILL.md`: method and routing; read `references/media-studio.md` first for
+  media workspaces.
+- `references/media-studio.md`: studio tree, media store rules, manifest/check
+  schemas, deterministic commands, agent-vs-script boundary, walk test.
+- `references/core.md`, `references/forms.md`, `references/system-map.md`,
+  `references/bundle-from-sources.md`: inherited ICM method references.
+- `assets/templates/studio/`: workspace, owner, project, deliverable and
+  pipeline (`video-edit`) templates.
+- `tools/`: deterministic Python 3 standard-library tools copied into a
+  workspace's `_tools/` by `scaffold.py init`. `ffmpeg`/`ffprobe` are used only
+  by render/QC.
+- `scripts/`: inherited generic ICM scripts (`links.py`, `quotes.py`, `viz.py`,
+  `index.py`); the studio toolset lives in `tools/`.
+- `tests/`: stdlib `unittest` suite; run `python3 -m unittest discover -s tests`.
 
-MIT licensed, like the protocol it serves.
+## Licence and upstream
+
+MIT, like upstream. Upstream remote:
+`https://github.com/RinDig/icm-architect`. This fork adds the media studio form
+and deterministic tooling; generic ICM docs remain compatible where they do
+not conflict with `references/media-studio.md`.

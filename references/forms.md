@@ -2,7 +2,7 @@
 
 Each form is a recipe over the three primitives in SKILL.md: sequence, shelf, catalog. What changes is the repeating unit and what the structure optimizes for. All of them are drawn from production workspaces, not theory. The table that picks one lives in SKILL.md (Build mode, step 2).
 
-Contents: 1 Pipeline · 2 Record library · 3 Knowledge bundle · 4 Context map · 5 System map
+Contents: 1 Pipeline · 2 Record library · 3 Knowledge bundle · 4 Context map · 5 System map · 6 Media studio
 
 ## 1. Pipeline — the production line
 
@@ -118,3 +118,19 @@ workspace/
 ## 5. System map — a body of work as an edit graph
 
 The subject is a tree someone will change: a repository, a markdown vault, or both. Nouns become object cards, verbs become process cards, and `effects/` is an index into them, so a later agent can answer "what is this" and "what else moves" without slurping the tree. Its audit pipeline, card sections and walk test: [system-map.md](system-map.md).
+
+## 6. Media studio — production with deterministic tools
+
+The media studio form composes records and pipelines for binary media work:
+`owner → project → deliverable → numbered stages`, with a content-addressed
+`_media/` store inside each deliverable and a deterministic `_tools/` command
+surface copied in by `scaffold.py init`.
+
+Core rule: if an operation has one correct result given its inputs, it is a
+script. Agents handle judgment only. Source originals are content-addressed and
+immutable; metadata lives in generated `_media/manifest.jsonl`; review renders
+are immutable `_media/renders/vNN/` directories with `check.md`; delivery to
+owner `delivered/` refuses unless the check says `pass`.
+
+Full tree, schemas, commands, agent-vs-script boundary and walk test:
+[media-studio.md](media-studio.md).
