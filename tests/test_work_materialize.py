@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -87,7 +88,7 @@ class WorkMaterializeTests(unittest.TestCase):
                        .read_text().splitlines()]
             self.assertEqual([a["asset_id"] for a in aliases], [row["asset_id"]])
 
-    def test_materialize_refuses_copy_without_explicit_flag_when_no_reflink(self):
+    def test_materialize_falls_back_to_symlink_with_warning_when_no_reflink(self):
         with tempfile.TemporaryDirectory() as tmp:
             probe = Path(tmp) / "a"
             probe.write_bytes(b"x")
@@ -98,16 +99,20 @@ class WorkMaterializeTests(unittest.TestCase):
                                     str(Path(tmp) / "b")], capture_output=True)
                 supports = r.returncode == 0
             if supports:
-                self.skipTest("filesystem supports reflink; refusal cannot be exercised")
+                self.skipTest("filesystem supports reflink; symlink fallback not exercised")
             ws = scaffold_project(tmp)
             row = ingest_video(ws, tmp)
             proc = run_ws(ws, "materialize.py", DELIV, "--job", "edit",
-                          "--asset", row["asset_id"], check=False)
-            self.assertNotEqual(proc.returncode, 0)
-            self.assertIn("reflink", proc.stderr)
+                          "--asset", row["asset_id"])
+            self.assertIn("symlink", proc.stderr.lower())
             target = (ws / DELIV / "_media" / "work" / "edit" / "media" /
                       "card-a" / "DCIM" / "100" / "C0001.mp4")
-            self.assertFalse(target.exists())
+            self.assertTrue(target.is_symlink())
+            self.assertEqual(target.read_bytes(), (ws / row["path"]).read_bytes())
+            self.assertFalse((ws / row["path"]).stat().st_mode & 0o222)
+            if os.geteuid() != 0:
+                with self.assertRaises(PermissionError):
+                    target.write_bytes(b"edit through symlink")
 
     def test_register_nle_export_flows_through_qc_and_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:

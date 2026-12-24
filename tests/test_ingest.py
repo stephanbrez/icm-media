@@ -31,6 +31,7 @@ class IngestTests(unittest.TestCase):
             obj = ws / DELIV / "_media" / "source" / "sha256" / digest[:2] / f"{digest}.txt"
             self.assertTrue(obj.is_file())
             self.assertEqual(obj.read_bytes(), data)
+            self.assertFalse(obj.stat().st_mode & 0o222)
             rows = manifest(ws)
             self.assertEqual(len(rows), 1)
             row = rows[0]

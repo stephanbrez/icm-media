@@ -6,15 +6,16 @@
 Reflinks selected (default: all) source objects into
 _media/work/<job>/media/<batch>/<original_path>, creates project/ and exports/,
 and writes deterministic aliases.jsonl mapping asset_id -> source and work path.
-Reflink is required by default; pass --copy only when the filesystem cannot
-reflink. Existing work files are never overwritten; identical copies are skipped.
+Reflink is tried first; if the filesystem cannot reflink it falls back to a
+relative symlink with a warning. Pass --copy to use full copies explicitly.
+Existing work files are never overwritten; identical copies are skipped.
 """
 import argparse
 import json
 import sys
 from pathlib import Path
 
-from studio_common import (SLUG_RE, atomic_write_text, copy_work_file,
+from studio_common import (SLUG_RE, atomic_write_text, materialize_work_file,
                            read_manifest, rel_posix, sha256_file)
 
 
@@ -42,7 +43,7 @@ def main(argv=None):
     p.add_argument("--job", required=True)
     p.add_argument("--asset", action="append", dest="assets", default=[])
     p.add_argument("--copy", action="store_true",
-                   help="allow full copies when the filesystem cannot reflink")
+                   help="use full copies instead of reflink/symlink fallback")
     args = p.parse_args(argv)
 
     if not SLUG_RE.fullmatch(args.job):
@@ -103,10 +104,17 @@ def main(argv=None):
                 return 1
         else:
             try:
-                copy_work_file(src, target, allow_copy=args.copy)
+                method = materialize_work_file(src, target, allow_copy=args.copy)
             except RuntimeError as exc:
                 print(f"error: {exc}", file=sys.stderr)
                 return 1
+            if method == "symlink":
+                print(
+                    f"warning: reflink unavailable; using symlink for "
+                    f"{rel_posix(target, root)} (source is read-only; pass --copy "
+                    "if the NLE/DAW rejects symlinks)",
+                    file=sys.stderr,
+                )
             if sha256_file(target) != digest:
                 target.unlink(missing_ok=True)
                 print(f"error: hash mismatch after work copy: {original}", file=sys.stderr)

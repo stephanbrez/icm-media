@@ -23,7 +23,7 @@ Do NOT load: source binaries directly; scripts resolve manifest asset ids.
    `python3 _tools/render.py owners/{owner}/projects/{project}/deliverables/{slug} --version v01 --asset <asset_id> --name <output-name>`
    If editing in an NLE/DAW instead: materialize readable work media with
    `python3 _tools/materialize.py owners/{owner}/projects/{project}/deliverables/{slug} --job edit --asset <asset_id>`
-   (reflink required; add `--copy` only if the filesystem cannot reflink),
+   (reflink first, then warned symlink fallback; add `--copy` if the NLE/DAW rejects symlinks),
    edit inside `_media/work/edit/project/`, export to
    `_media/work/edit/exports/`, then register the export with
    `python3 _tools/register_render.py owners/{owner}/projects/{project}/deliverables/{slug} --version v01 --file <export> --job edit --name <output-name>`

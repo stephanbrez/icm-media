@@ -90,30 +90,50 @@ def rel_posix(path, root):
     return Path(os.path.relpath(Path(path), Path(root))).as_posix()
 
 
-def copy_work_file(src, dst, allow_copy=False):
-    """Copy src to dst atomically by reflink, or full copy when allow_copy=True.
+def materialize_work_file(src, dst, allow_copy=False):
+    """Place src at dst by reflink, or fall back to a relative symlink.
 
-    Reflink is required by default because it shares storage. If the filesystem
-    cannot reflink, fail instead of silently duplicating media blocks.
+    allow_copy=True opts into a full copy instead. Returns the method used:
+    'reflink', 'symlink', or 'copy'. Source objects are read-only so writes
+    through a symlink fail instead of corrupting the store.
     """
     dst.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(dst.parent), prefix=".tmp-")
-    os.close(fd)
-    try:
-        if allow_copy:
+    src = Path(src).resolve()
+    if allow_copy:
+        fd, tmp = tempfile.mkstemp(dir=str(dst.parent), prefix=".tmp-")
+        os.close(fd)
+        try:
             shutil.copyfile(src, tmp)
-        else:
-            if not shutil.which("cp"):
-                raise RuntimeError("reflink requires coreutils cp; pass --copy to duplicate storage")
+            os.replace(tmp, dst)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        return "copy"
+
+    if shutil.which("cp"):
+        fd, tmp = tempfile.mkstemp(dir=str(dst.parent), prefix=".tmp-")
+        os.close(fd)
+        try:
             proc = subprocess.run(
                 ["cp", "--reflink=always", "--", str(src), tmp],
                 text=True, capture_output=True,
             )
-            if proc.returncode != 0:
-                raise RuntimeError(
-                    "reflink not supported by this filesystem; pass --copy to "
-                    "duplicate storage explicitly")
+            if proc.returncode == 0:
+                os.replace(tmp, dst)
+                return "reflink"
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+
+    fd, tmp = tempfile.mkstemp(dir=str(dst.parent), prefix=".tmp-link-")
+    os.close(fd)
+    os.unlink(tmp)
+    try:
+        os.symlink(os.path.relpath(src, Path(dst).parent.resolve()), tmp)
         os.replace(tmp, dst)
-    finally:
-        if os.path.exists(tmp):
+        return "symlink"
+    except OSError as exc:
+        if os.path.lexists(tmp):
             os.unlink(tmp)
+        raise RuntimeError(
+            f"reflink and symlink both failed ({exc}); pass --copy to duplicate storage")

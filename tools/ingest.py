@@ -167,6 +167,7 @@ def main(argv=None):
             finally:
                 if os.path.exists(tmp):
                     os.unlink(tmp)
+        os.chmod(obj, 0o444)  # source is immutable; symlinks cannot write through
         asset_id = "ast_" + hashlib.sha256(
             f"{args.batch}:{original_rel}".encode("utf-8")).hexdigest()[:12]
         row = {
