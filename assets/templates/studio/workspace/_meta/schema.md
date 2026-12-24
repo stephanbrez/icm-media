@@ -48,8 +48,10 @@ relative path; `rnd_` from deliverable path + version + output name.
 Materialized readable media for NLE/DAW work lives at
 `media/<batch>/<original_path>`; editables live in `project/`; exports land in
 `exports/`. Generated `aliases.jsonl` maps each `asset_id` to its source object
-and work path. Work media is disposable and must never be edited as source;
-existing work copies are never silently overwritten.
+and work path. Materialization reflinks by default and fails if the filesystem
+cannot reflink; `--copy` explicitly allows full copies. Work media is
+disposable and must never be edited as source; existing work copies are never
+silently overwritten. `register_render.py` moves an export into `renders/vNN/`.
 
 ## Batch record (`_media/batches/<batch-id>.md`)
 

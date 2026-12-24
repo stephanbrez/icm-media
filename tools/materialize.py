@@ -3,10 +3,11 @@
 
     python3 _tools/materialize.py DELIVERABLE --job JOB [--asset ASSET_ID ...]
 
-Copies/reflinks selected (default: all) source objects into
+Reflinks selected (default: all) source objects into
 _media/work/<job>/media/<batch>/<original_path>, creates project/ and exports/,
 and writes deterministic aliases.jsonl mapping asset_id -> source and work path.
-Existing work files are never overwritten; identical copies are skipped.
+Reflink is required by default; pass --copy only when the filesystem cannot
+reflink. Existing work files are never overwritten; identical copies are skipped.
 """
 import argparse
 import json
@@ -40,6 +41,8 @@ def main(argv=None):
     p.add_argument("deliverable")
     p.add_argument("--job", required=True)
     p.add_argument("--asset", action="append", dest="assets", default=[])
+    p.add_argument("--copy", action="store_true",
+                   help="allow full copies when the filesystem cannot reflink")
     args = p.parse_args(argv)
 
     if not SLUG_RE.fullmatch(args.job):
@@ -99,7 +102,11 @@ def main(argv=None):
                       file=sys.stderr)
                 return 1
         else:
-            copy_work_file(src, target)
+            try:
+                copy_work_file(src, target, allow_copy=args.copy)
+            except RuntimeError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 1
             if sha256_file(target) != digest:
                 target.unlink(missing_ok=True)
                 print(f"error: hash mismatch after work copy: {original}", file=sys.stderr)

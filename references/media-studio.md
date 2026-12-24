@@ -81,10 +81,14 @@ workspace/
   crawl `source/`.
 - `derived/` is regenerable; safe to delete/rebuild.
 - `work/<job>/` is mutable and tool-friendly: `media/<batch>/<original_path>`
-  holds readable copy/reflink work media, `project/` holds NLE/DAW editables,
-  `exports/` holds exports for registration, and `aliases.jsonl` maps
-  `asset_id` to source and work paths. Never import from `source/` directly;
-  never let tools write sidecars into `source/`.
+  holds readable work media, `project/` holds NLE/DAW editables, `exports/`
+  holds exports for registration, and `aliases.jsonl` maps `asset_id` to source
+  and work paths. Materialization uses **reflinks only by default**; if the
+  filesystem cannot reflink (e.g. ext4) it fails rather than silently
+  duplicating blocks — pass `--copy` to accept full copies explicitly. Never
+  import from `source/` directly; never let tools write sidecars into
+  `source/`. `register_render.py` moves exports into `renders/vNN/`, so there is
+  no second copy of the render.
 - `renders/vNN/` is versioned and immutable. One version per review round;
   `check.md` sits beside its renders.
 - `batches/<id>.md` records origin, received date, license, restrictions, notes.
@@ -131,8 +135,8 @@ workspace root.
 | `python3 _tools/index.py` | regenerate all `_index.md` and media summary |
 | `python3 _tools/validate.py [--deep]` | records, contracts, links, manifest, optional hashes |
 | `python3 _tools/render.py DELIVERABLE --version vNN --asset ASSET_ID --name OUT [--arg ...]` | deterministic ffmpeg render into immutable version |
-| `python3 _tools/materialize.py DELIVERABLE --job JOB [--asset ASSET_ID ...]` | readable reflink/copy work media, `project/`, `exports/`, `aliases.jsonl` |
-| `python3 _tools/register_render.py DELIVERABLE --version vNN --file EXPORT --name OUT [--job JOB]` | register an NLE/DAW export into immutable render version + manifest |
+| `python3 _tools/materialize.py DELIVERABLE --job JOB [--asset ASSET_ID ...] [--copy]` | reflink readable work media (require reflink; `--copy` opts into full copy), `project/`, `exports/`, `aliases.jsonl` |
+| `python3 _tools/register_render.py DELIVERABLE --version vNN --file EXPORT --name OUT [--job JOB]` | move an NLE/DAW export into immutable render version + manifest (no duplicate copy) |
 | `python3 _tools/qc_video.py DELIVERABLE --version vNN [--min-duration S] [--max-duration S]` | probe video, write `check.md` |
 | `python3 _tools/deliver.py DELIVERABLE --version vNN` | gate-checked immutable delivery + manifest |
 

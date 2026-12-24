@@ -4,18 +4,19 @@
     python3 _tools/register_render.py DELIVERABLE --version vNN \
         --file EXPORT_PATH --name OUTPUT [--job JOB]
 
-Copies the export into _media/renders/vNN/ and adds a generated render row to
-the manifest. Existing render files are never overwritten. Run qc_video.py on
-the version afterward.
+Moves the export into _media/renders/vNN/ (no duplicate media blocks) and adds
+a generated render row to the manifest. Existing render files are never
+overwritten. Run qc_video.py on the version afterward.
 """
 import argparse
 import hashlib
+import os
 import re
 import sys
 from pathlib import Path
 
-from studio_common import (SLUG_RE, copy_work_file, read_manifest, rel_posix,
-                           sha256_file, write_manifest)
+from studio_common import (SLUG_RE, read_manifest, rel_posix, sha256_file,
+                           write_manifest)
 
 VERSION_RE = re.compile(r"^v\d{2,}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -70,12 +71,12 @@ def main(argv=None):
         print(f"error: render already exists (versions are immutable): {target}", file=sys.stderr)
         return 1
     out_dir.mkdir(parents=True, exist_ok=True)
-    copy_work_file(src, target)
-    digest = sha256_file(target)
-    if digest != sha256_file(src):
-        target.unlink(missing_ok=True)
-        print("error: hash mismatch after registering export", file=sys.stderr)
+    try:
+        os.replace(src, target)
+    except OSError as exc:
+        print(f"error: could not move export into render version: {exc}", file=sys.stderr)
         return 1
+    digest = sha256_file(target)
 
     rows = read_manifest(deliv)
     aid_seed = f"{rel_posix(deliv, root)}:{args.version}:{args.name}"

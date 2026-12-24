@@ -90,21 +90,29 @@ def rel_posix(path, root):
     return Path(os.path.relpath(Path(path), Path(root))).as_posix()
 
 
-def copy_work_file(src, dst):
-    """Copy src to dst atomically, preferring a reflink when coreutils cp supports it."""
+def copy_work_file(src, dst, allow_copy=False):
+    """Copy src to dst atomically by reflink, or full copy when allow_copy=True.
+
+    Reflink is required by default because it shares storage. If the filesystem
+    cannot reflink, fail instead of silently duplicating media blocks.
+    """
     dst.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(dst.parent), prefix=".tmp-")
     os.close(fd)
     try:
-        ok = False
-        if shutil.which("cp"):
+        if allow_copy:
+            shutil.copyfile(src, tmp)
+        else:
+            if not shutil.which("cp"):
+                raise RuntimeError("reflink requires coreutils cp; pass --copy to duplicate storage")
             proc = subprocess.run(
-                ["cp", "--reflink=auto", "--", str(src), tmp],
+                ["cp", "--reflink=always", "--", str(src), tmp],
                 text=True, capture_output=True,
             )
-            ok = proc.returncode == 0
-        if not ok:
-            shutil.copyfile(src, tmp)
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    "reflink not supported by this filesystem; pass --copy to "
+                    "duplicate storage explicitly")
         os.replace(tmp, dst)
     finally:
         if os.path.exists(tmp):

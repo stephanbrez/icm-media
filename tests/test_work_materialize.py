@@ -37,7 +37,7 @@ class WorkMaterializeTests(unittest.TestCase):
             ws = scaffold_project(tmp)
             row = ingest_video(ws, tmp)
             run_ws(ws, "materialize.py", DELIV, "--job", "edit",
-                   "--asset", row["asset_id"])
+                   "--asset", row["asset_id"], "--copy")
             work = ws / DELIV / "_media" / "work" / "edit"
             copy = work / "media" / "card-a" / "DCIM" / "100" / "C0001.mp4"
             self.assertTrue(copy.is_file())
@@ -57,13 +57,13 @@ class WorkMaterializeTests(unittest.TestCase):
 
             before = (work / "aliases.jsonl").read_text()
             run_ws(ws, "materialize.py", DELIV, "--job", "edit",
-                   "--asset", row["asset_id"])
+                   "--asset", row["asset_id"], "--copy")
             self.assertEqual(before, (work / "aliases.jsonl").read_text())
 
             # A changed work copy is never silently overwritten.
             copy.write_bytes(b"edited in place")
             proc = run_ws(ws, "materialize.py", DELIV, "--job", "edit",
-                          "--asset", row["asset_id"], check=False)
+                          "--asset", row["asset_id"], "--copy", check=False)
             self.assertNotEqual(proc.returncode, 0)
 
     def test_materialize_unknown_asset_and_bad_job_fail(self):
@@ -81,36 +81,62 @@ class WorkMaterializeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             ws = scaffold_project(tmp)
             row = ingest_video(ws, tmp)
-            run_ws(ws, "materialize.py", DELIV, "--job", "edit")
+            run_ws(ws, "materialize.py", DELIV, "--job", "edit", "--copy")
             aliases = [json.loads(l) for l in
                        (ws / DELIV / "_media" / "work" / "edit" / "aliases.jsonl")
                        .read_text().splitlines()]
             self.assertEqual([a["asset_id"] for a in aliases], [row["asset_id"]])
 
+    def test_materialize_refuses_copy_without_explicit_flag_when_no_reflink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            probe = Path(tmp) / "a"
+            probe.write_bytes(b"x")
+            cp = shutil.which("cp")
+            supports = False
+            if cp:
+                r = subprocess.run([cp, "--reflink=always", str(probe),
+                                    str(Path(tmp) / "b")], capture_output=True)
+                supports = r.returncode == 0
+            if supports:
+                self.skipTest("filesystem supports reflink; refusal cannot be exercised")
+            ws = scaffold_project(tmp)
+            row = ingest_video(ws, tmp)
+            proc = run_ws(ws, "materialize.py", DELIV, "--job", "edit",
+                          "--asset", row["asset_id"], check=False)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("reflink", proc.stderr)
+            target = (ws / DELIV / "_media" / "work" / "edit" / "media" /
+                      "card-a" / "DCIM" / "100" / "C0001.mp4")
+            self.assertFalse(target.exists())
+
     def test_register_nle_export_flows_through_qc_and_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:
             ws = scaffold_project(tmp)
             row = ingest_video(ws, tmp)
-            run_ws(ws, "materialize.py", DELIV, "--job", "edit")
+            run_ws(ws, "materialize.py", DELIV, "--job", "edit", "--copy")
             work = ws / DELIV / "_media" / "work" / "edit"
             export = work / "exports" / "launch-cut.mp4"
             shutil.copyfile(work / "media" / "card-a" / "DCIM" / "100" / "C0001.mp4",
                             export)
+            expected = export.read_bytes()
             run_ws(ws, "register_render.py", DELIV, "--version", "v01",
                    "--file", str(export), "--job", "edit", "--name", "launch-cut.mp4")
             render = ws / DELIV / "_media" / "renders" / "v01" / "launch-cut.mp4"
             self.assertTrue(render.is_file())
-            self.assertEqual(render.read_bytes(), export.read_bytes())
+            self.assertEqual(render.read_bytes(), expected)
             rows = [json.loads(l) for l in
                     (ws / DELIV / "_media" / "manifest.jsonl").read_text().splitlines()]
             render_row = next(r for r in rows if r["role"] == "render")
             self.assertEqual(render_row["derived_from"], "work:edit")
             self.assertEqual(render_row["exported_from"],
                              f"{DELIV}/_media/work/edit/exports/launch-cut.mp4")
+            self.assertFalse(export.exists())
+            shutil.copyfile(render, export)
             proc = run_ws(ws, "register_render.py", DELIV, "--version", "v01",
                           "--file", str(export), "--job", "edit",
                           "--name", "launch-cut.mp4", check=False)
             self.assertNotEqual(proc.returncode, 0)
+            self.assertTrue(export.exists())
 
             run_ws(ws, "qc_video.py", DELIV, "--version", "v01",
                    "--date", "2026-12-20")
