@@ -17,7 +17,7 @@ Agents handle judgment, ambiguity, and creative decisions only.
 
 Scripts own ingest, indices, validation, rendering, QC, and delivery. Agents
 never hash, copy, rename, probe, transcode, edit manifests, or hand-write
-checks.
+checks. Exact commands and flags: [_meta/tools.md](_meta/tools.md).
 
 ## Store layout
 

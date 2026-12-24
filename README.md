@@ -38,13 +38,11 @@ python3 _tools/ingest.py owners/acme/projects/launch-film/deliverables/ep1 \
 python3 _tools/index.py
 python3 _tools/validate.py --deep
 
-# Render/QC/deliver (version folders are immutable; delivery requires pass)
+# Render path A — deterministic CLI ffmpeg render into an immutable version
 python3 _tools/render.py owners/acme/projects/launch-film/deliverables/ep1 \
   --version v01 --asset <asset_id> --name cut.mp4
-python3 _tools/qc_video.py owners/acme/projects/launch-film/deliverables/ep1 \
-  --version v01
 
-# NLE/DAW path: readable work copies -> edit in project/ -> export -> register
+# Render path B — NLE/DAW: materialize readable work media, edit, export, register
 # Materialize tries reflink, then warns and symlinks; add --copy if NLE rejects symlinks.
 python3 _tools/materialize.py owners/acme/projects/launch-film/deliverables/ep1 \
   --job edit
@@ -52,11 +50,17 @@ python3 _tools/materialize.py owners/acme/projects/launch-film/deliverables/ep1 
 python3 _tools/register_render.py owners/acme/projects/launch-film/deliverables/ep1 \
   --version v01 --file owners/acme/projects/launch-film/deliverables/ep1/_media/work/edit/exports/cut.mp4 \
   --job edit --name cut.mp4
+
+# Common finish: technical QC then gate-checked delivery (both paths)
 python3 _tools/qc_video.py owners/acme/projects/launch-film/deliverables/ep1 \
   --version v01
 python3 _tools/deliver.py owners/acme/projects/launch-film/deliverables/ep1 \
   --version v01
 ```
+
+Every command supports `--help`. Inside a workspace, the workspace `AGENTS.md`
+routes to `_meta/tools.md` (a copied command catalog) and
+`_meta/schema.md`; deliverable stage contracts name their exact commands.
 
 ## Install as a skill
 
@@ -74,10 +78,13 @@ Keep the folder named `icm-media`. Put it in your agent's skills directory
 - `references/core.md`, `references/forms.md`, `references/system-map.md`,
   `references/bundle-from-sources.md`: inherited ICM method references.
 - `assets/templates/studio/`: workspace, owner, project, deliverable and
-  pipeline (`video-edit`) templates.
+  pipeline (`video-edit`) templates, including the workspace-local
+  `_meta/tools.md` command catalog and `_meta/schema.md`.
 - `tools/`: deterministic Python 3 standard-library tools copied into a
-  workspace's `_tools/` by `scaffold.py init`. `ffmpeg`/`ffprobe` are used only
-  by render/QC.
+  workspace's `_tools/` by `scaffold.py init`: `scaffold.py`, `ingest.py`,
+  `index.py`, `validate.py`, `materialize.py`, `render.py`,
+  `register_render.py`, `qc_video.py`, `deliver.py` (+ `studio_common.py`).
+  `ffmpeg`/`ffprobe` are used only by render/QC. Run any with `--help`.
 - `scripts/`: inherited generic ICM scripts (`links.py`, `quotes.py`, `viz.py`,
   `index.py`); the studio toolset lives in `tools/`.
 - `tests/`: stdlib `unittest` suite; run `python3 -m unittest discover -s tests`.

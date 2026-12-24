@@ -126,8 +126,11 @@ The starter `video-edit` pipeline:
 ## Deterministic tools
 
 `scaffold.py init PATH --name NAME` creates a workspace and copies all tools to
-`_tools/` and templates to `_templates/`. All further commands run from the
-workspace root.
+`_tools/`, templates to `_templates/`, and a workspace-local copy of this
+command catalog to `_meta/tools.md` (routed from the workspace and deliverable
+`AGENTS.md` files so a cold agent can discover every command without the skill).
+All further commands run from the workspace root; every command supports
+`--help`.
 
 | Command | Job |
 |---|---|
