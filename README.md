@@ -76,10 +76,10 @@ Keep the folder named `icm-media`. Put it in your agent's skills directory
 - `references/media-studio.md`: studio tree, media store rules, manifest/check
   schemas, deterministic commands, agent-vs-script boundary, walk test.
 - `references/core.md`, `references/forms.md`, `references/system-map.md`,
-  `references/bundle-from-sources.md`: inherited ICM method references.
-  Restructure mode is inherited too; `references/media-studio.md` overrides its
-  manual migration steps with the deterministic ingest/materialize/register/
-  validate flow for existing media folders.
+  `references/bundle-from-sources.md`: ICM method references.
+  `references/media-studio.md` overrides Restructure mode's manual migration
+  steps with the deterministic ingest/materialize/register/validate flow for
+  existing media folders.
 - `assets/templates/studio/`: workspace, owner, project, deliverable and
   pipeline (`video-edit`) templates, including the workspace-local
   `_meta/tools.md` command catalog and `_meta/schema.md`.

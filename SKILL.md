@@ -19,7 +19,7 @@ depends on one vendor's tools.
 **Media studios:** read [references/media-studio.md](references/media-studio.md)
 first. It defines the agent-first studio tree, content-addressed media store,
 manifest/check schemas, deterministic `_tools/` commands, and the
-agent-vs-script boundary. Start a workspace with:
+agent-vs-script boundary. From this skill's folder, start a workspace with:
 
 ```
 python3 tools/scaffold.py init PATH --name "Studio Name"
@@ -88,6 +88,13 @@ Their pauses become stage boundaries. Their "I always check X before Y" become c
 **5. Validate with the walk test** (below).
 
 ## Restructure mode
+
+**Media workspaces:** if the tree contains media/binaries or uses the studio
+layout, read [references/media-studio.md](references/media-studio.md) first.
+Its restructuring rules replace the manual migrate steps below with the
+deterministic `scaffold.py` → `ingest.py` → `materialize.py` →
+`register_render.py` → `qc_video.py` → `deliver.py` → `index.py` →
+`validate.py` flow.
 
 **1. Inventory before touching.** List the tree. For each area note what it is, when it was last touched, and what refers to it. Never delete or move in this pass.
 

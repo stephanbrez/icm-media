@@ -151,12 +151,11 @@ stable sorted output, exit nonzero on failure, and require no agent reasoning.
 
 ## Restructuring / adopting an existing media folder
 
-The inherited `SKILL.md` Restructure mode applies: inventory read-only,
-classify files (catalog / contract / factory / product / dead), find referrers,
-propose a mapping, get approval, then migrate and validate. It is an
-agent-guided, approval-gated workflow, not a deterministic CLI migrator; for
-media, its generic manual copy/verify/remove steps are replaced by deterministic
-tools:
+Restructure mode applies: inventory read-only, classify files
+(catalog / contract / factory / product / dead), find referrers, propose a
+mapping, get approval, then migrate and validate. It is agent-guided and
+approval-gated; for media, its manual copy/verify/remove steps are replaced by
+deterministic tools:
 
 1. **Inventory only.** Do not move, delete, or hash-copy media by hand. Identify
    source media vs editables vs renders vs factory assets and the likely
@@ -164,20 +163,25 @@ tools:
 2. **Propose before touching.** Present the target studio tree and mapping;
    preserve the old tree until the migration is verified. Rights/license come
    from a person or existing records, never inferred by an agent.
-3. **Create records deterministically.** `scaffold.py new-owner/new-project/
-   new-deliverable`; then `ingest.py` copies source media into content-addressed
-   `_media/source/` with hashes, dedupe, probe metadata, and batch records.
-4. **Adopt editables and outputs through tools.** `materialize.py` creates
-   readable work media/project shelves; NLE/DAW edits stay in
-   `_media/work/<job>/project/`; exports enter versions through
-   `register_render.py`; QC `check.md` gates any `deliver.py` copy. Legacy
-   outputs with no check are marked unverified, not silently passed.
-5. **Verify and retire.** Run `index.py` and `validate.py --deep`; remove old
-   paths only after parity is confirmed and the approval gate allows it.
-
-There is still no deterministic upgrader for workspaces scaffolded by earlier
-versions of this fork (e.g. adding newly introduced template files/tools);
-re-scaffold or copy changed `_tools/`/`_templates/` files deliberately.
+3. **Create the studio and records deterministically.** From this skill's folder
+   run `python3 tools/scaffold.py init <new-studio-path> --name NAME`. It copies
+   the tools into `<new-studio-path>/_tools/` and the command catalog into
+   `_meta/tools.md`. From then on run every command from the new workspace root
+   (same table as Deterministic tools above; `python3 _tools/<tool>.py --help`).
+   Create records with `_tools/scaffold.py new-owner/new-project/
+   new-deliverable`; import existing source media with `_tools/ingest.py`
+   (content-addressed, hashed, deduped, probed, batch metadata).
+4. **Adopt editables and outputs through tools.** `_tools/materialize.py`
+   creates readable work shelves (`_media/work/<job>/media`, `project/`,
+   `exports/`). Copy approved existing project files into
+   `_media/work/<job>/project/` as part of the migration. Stage exports in
+   `_media/work/<job>/exports/` and run `_tools/register_render.py` to move them
+   into immutable `_media/renders/vNN/`; `_tools/qc_video.py` writes `check.md`;
+   `_tools/deliver.py` copies only passed versions to owner `delivered/`.
+   Unchecked legacy outputs are marked unverified, never silently passed.
+5. **Verify and retire.** Run `_tools/index.py` and `_tools/validate.py --deep`;
+   remove old paths only after parity is confirmed and the approval gate allows
+   it.
 
 ## Walk test (this variant)
 
